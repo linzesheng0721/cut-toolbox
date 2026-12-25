@@ -1,0 +1,12 @@
+__pycache__/
+*.pyc
+build/
+dist/
+*.spec
+app.log
+config.json
+beauty_presets.json
+text_presets.json
+export_history.json
+*.tmp
+*.part
