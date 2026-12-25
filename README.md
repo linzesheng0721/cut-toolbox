@@ -76,7 +76,7 @@ python -m PyInstaller --noconfirm --clean --onefile --windowed --name "Cut工具
   ```
   iscc installer\Cut工具箱.iss   # ISCC.exe 位于 Inno Setup 安装目录
   ```
-  产物：`dist\Cut工具箱_安装包_v3.1.0.exe`
+  产物：`dist\Cut工具箱_安装包_v3.1.1.exe`
 - 中文安装向导：欢迎页列软件功能（字体管理 / 美颜预设 / 花字预设）；安装到 `%LOCALAPPDATA%\Programs\Cut工具箱`（无需管理员）；可选桌面快捷方式；安装完成页显示版权页（`installer\版权与开源声明.txt`：**7 Dots © 2026**、开源组件协议 Python/fontTools/PyInstaller/Inno Setup、剪映版权提示——第三方工具与剪映官方无关、仅读取本机数据、勿商用二次分发）
 
 ## 界面外观

@@ -32,7 +32,7 @@ import textpreset
 import backup
 
 APP_ID = "jianying-font-manager"
-APP_VERSION = "3.1.0"
+APP_VERSION = "3.1.1"
 APP_TITLE = "Cut工具箱"
 
 UPDATE_REPO = "linzesheng0721/cut-toolbox"

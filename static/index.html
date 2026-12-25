@@ -416,7 +416,7 @@
       </select>
     </div>
     <div class="row">
-      <label class="field">预览文字 <input id="previewText" type="text" value="研月体 永字八法 AaBbCc 123" spellcheck="false"></label>
+      <label class="field">预览文字 <input id="previewText" type="text" value="滚滚长江东逝水" spellcheck="false"></label>
       <label class="field">字号 <input id="fontSize" type="range" min="20" max="64" value="32"><span class="rangeval" id="fontSizeVal">32</span></label>
       <label class="field grow">导出目录 <input id="destInput" type="text" spellcheck="false" placeholder="默认导出到桌面「剪映字体导出」"><button class="btn ghost sm" id="btnOpenDest" type="button">打开</button></label>
     </div>
@@ -641,7 +641,7 @@ const state = {
   query: "",
   source: "all",
   sort: "name",
-  previewText: localStorage.getItem("jy_preview_text") || "研月体 永字八法 AaBbCc 123",
+  previewText: localStorage.getItem("jy_preview_text") || "滚滚长江东逝水",
   fontSize: Number(localStorage.getItem("jy_font_size")) || 32,
   dest: localStorage.getItem("jy_dest") || "",
   defaultDest: "",
@@ -689,7 +689,7 @@ function requestPreview(el) {
   if (!id) return;
   const apply = () => {
     if (!el.isConnected) return;
-    el.textContent = state.previewText || "永字八法";
+    el.textContent = state.previewText || "滚滚长江东逝水";
     el.style.fontFamily = `"jy_${id}", var(--sys-font)`;
   };
   if (facePromises.has(id)) { apply(); return; }
@@ -826,7 +826,7 @@ function render() {
 
 function applyPreviewText() {
   $$(".preview").forEach(el => {
-    el.textContent = state.previewText || "永字八法";
+    el.textContent = state.previewText || "滚滚长江东逝水";
   });
 }
 
