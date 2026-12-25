@@ -63,6 +63,9 @@
   .chip:hover{border-color:var(--line-2);color:var(--text)}
   .chip.active{background:rgba(var(--accent-rgb),.16);border-color:rgba(var(--accent-rgb),.6);color:#cfe0ff}
   .chip.active b{background:rgba(var(--accent-rgb),.35);color:#fff}
+  .chip .cbox{width:14px;height:14px;border-radius:4px;border:1px solid var(--line-2);display:inline-grid;place-items:center;font-size:10px;line-height:1;color:#fff;background:transparent;flex:none}
+  .chip.active .cbox{background:var(--accent);border-color:var(--accent)}
+  .chip-all{border-style:dashed}
 
   .select{height:36px;padding:0 10px;border-radius:10px;border:1px solid var(--line);background:var(--panel-2);outline:none;cursor:pointer}
   .select:focus{border-color:var(--accent)}
@@ -632,6 +635,7 @@ const fmtClock = t => { const d = new Date(t * 1000); return `${pad(d.getHours()
 
 const SOURCE_ORDER = { effect: 0, aitemplate: 1, builtin: 2, userfont: 3, system: 4 };
 const SOURCE_NAMES = { effect: "特效/花字缓存", aitemplate: "AI文字模板缓存", builtin: "剪映内置", userfont: "用户字体", system: "系统字体" };
+const FONT_SOURCES = ["effect", "aitemplate", "builtin", "userfont", "system"];
 const DIR_SOURCE_LABEL = { manual: "手动指定", auto: "自动查找", fallback: "默认路径" };
 
 const state = {
@@ -639,7 +643,10 @@ const state = {
   fonts: [],
   selected: new Set(),
   query: "",
-  source: "all",
+  sources: (() => {
+    const saved = (localStorage.getItem("jy_font_sources") || "").split(",").filter(k => FONT_SOURCES.includes(k));
+    return new Set(saved.length ? saved : FONT_SOURCES);
+  })(),
   sort: "name",
   previewText: localStorage.getItem("jy_preview_text") || "滚滚长江东逝水",
   fontSize: Number(localStorage.getItem("jy_font_size")) || 32,
@@ -706,7 +713,7 @@ let observer = null;
 function filteredFonts() {
   const q = state.query.trim().toLowerCase();
   const arr = state.fonts.filter(f => {
-    if (state.source !== "all" && f.source !== state.source) return false;
+    if (!state.sources.has(f.source)) return false;
     if (!q) return true;
     return `${f.display || f.family} ${f.family} ${f.filename} ${f.relpath} ${f.full_name || ""}`.toLowerCase().includes(q);
   });
@@ -759,19 +766,15 @@ function buildCard(f) {
 }
 
 function renderChips() {
-  const counts = { all: state.fonts.length, effect: 0, aitemplate: 0, builtin: 0, userfont: 0, system: 0 };
+  const counts = {};
   for (const f of state.fonts) counts[f.source] = (counts[f.source] || 0) + 1;
-  const defs = [
-    ["all", "全部"],
-    ["effect", SOURCE_NAMES.effect],
-    ["aitemplate", SOURCE_NAMES.aitemplate],
-    ["builtin", SOURCE_NAMES.builtin],
-    ["userfont", SOURCE_NAMES.userfont],
-    ["system", SOURCE_NAMES.system],
-  ];
-  $("#chips").innerHTML = defs.map(([key, label]) =>
-    `<button class="chip ${state.source === key ? "active" : ""}" data-source="${key}">${esc(label)}<b>${counts[key] || 0}</b></button>`
-  ).join("");
+  const allOn = FONT_SOURCES.every(k => state.sources.has(k));
+  const allBtn = `<button class="chip chip-all ${allOn ? "active" : ""}" data-source="__all" title="全部来源">全部<b>${state.fonts.length}</b></button>`;
+  const chips = FONT_SOURCES.map(key => {
+    const on = state.sources.has(key);
+    return `<button class="chip ${on ? "active" : ""}" data-source="${key}" aria-pressed="${on}" title="勾选/取消：${esc(SOURCE_NAMES[key] || key)}"><span class="cbox">${on ? "✓" : ""}</span>${esc(SOURCE_NAMES[key] || key)}<b>${counts[key] || 0}</b></button>`;
+  }).join("");
+  $("#chips").innerHTML = allBtn + chips;
 }
 
 function renderStats() {
@@ -1043,7 +1046,14 @@ $("#grid").addEventListener("click", e => {
 $("#chips").addEventListener("click", e => {
   const chip = e.target.closest(".chip");
   if (!chip) return;
-  state.source = chip.dataset.source;
+  const src = chip.dataset.source;
+  if (src === "__all") {
+    state.sources = new Set(FONT_SOURCES);
+  } else {
+    if (state.sources.has(src)) state.sources.delete(src); else state.sources.add(src);
+    if (state.sources.size === 0) state.sources = new Set(FONT_SOURCES);
+  }
+  localStorage.setItem("jy_font_sources", Array.from(state.sources).join(","));
   render();
 });
 

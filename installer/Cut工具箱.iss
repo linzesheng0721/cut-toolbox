@@ -1,6 +1,6 @@
 ﻿; Cut工具箱 安装脚本（Inno Setup 6）
 #define MyAppName "Cut工具箱"
-#define MyAppVersion "3.1.1"
+#define MyAppVersion "3.1.2"
 #define MyAppPublisher "7 Dots"
 #define MyAppExeName "Cut工具箱.exe"
 #define MyAppId "{{B3F72EA0-3C1D-4A59-9E25-8D74C1F0A517}"
@@ -103,7 +103,7 @@ begin
       WizardForm.Height := ScaleY(600);
 
     CopyrightLabel.Caption :=
-      '7 Dots © 2026 · Cut工具箱 v3.1.1' + #13#10 + #13#10 +
+      '7 Dots © 2026 · Cut工具箱 v3.1.2' + #13#10 + #13#10 +
       '【开源协议】本软件基于开源组件构建：Python (PSF License)、fontTools (MIT)、' +
       'PyInstaller (GPL v2 附例外条款)、Inno Setup (Inno Setup License)，版权归各自原作者所有。' + #13#10 + #13#10 +
       '【剪映版权提示】本软件为第三方辅助工具，与剪映官方（深圳市脸萌科技有限公司 / 字节跳动）' +
