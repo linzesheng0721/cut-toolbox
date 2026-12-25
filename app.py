@@ -16,6 +16,7 @@ import hashlib
 import json
 import mimetypes
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -31,13 +32,120 @@ import textpreset
 import backup
 
 APP_ID = "jianying-font-manager"
-APP_VERSION = "3.0.0"
+APP_VERSION = "3.1.0"
 APP_TITLE = "Cut工具箱"
+
+UPDATE_REPO = "linzesheng0721/cut-toolbox"
 
 FROZEN = bool(getattr(sys, "frozen", False))
 APP_DIR = os.path.dirname(os.path.abspath(sys.executable)) if FROZEN else os.path.dirname(os.path.abspath(__file__))
 RESOURCE_DIR = getattr(sys, "_MEIPASS", APP_DIR)
 STATIC_DIR = os.path.join(RESOURCE_DIR, "static")
+
+
+# ───────────────────────── 自动更新（GitHub Releases） ─────────────────────────
+
+_update_cache = {"time": 0.0, "data": None}
+
+
+def _ver_tuple(v: str) -> tuple:
+    nums = re.findall(r"\d+", str(v or ""))
+    return tuple(int(x) for x in nums[:4]) if nums else (0,)
+
+
+def check_update(force: bool = False) -> dict:
+    """查询 GitHub 最新 Release，判断是否有新版本。"""
+    now = time.time()
+    if not force and _update_cache["data"] is not None and now - _update_cache["time"] < 600:
+        return _update_cache["data"]
+    url = f"https://api.github.com/repos/{UPDATE_REPO}/releases/latest"
+    req = urllib.request.Request(url, headers={
+        "Accept": "application/vnd.github+json",
+        "User-Agent": f"CutToolbox/{APP_VERSION}",
+    })
+    try:
+        with urllib.request.urlopen(req, timeout=8) as r:
+            data = json.loads(r.read().decode("utf-8"))
+    except Exception as e:
+        return {"ok": False, "error": str(e), "current": APP_VERSION}
+    tag = str(data.get("tag_name") or "")
+    latest = tag.lstrip("vV")
+    exe_url = ""
+    setup_url = ""
+    for a in (data.get("assets") or []):
+        n = str(a.get("name") or "")
+        low = n.lower()
+        if not low.endswith(".exe"):
+            continue
+        if "setup" in low:
+            if not setup_url:
+                setup_url = str(a.get("browser_download_url") or "")
+        elif not exe_url:
+            exe_url = str(a.get("browser_download_url") or "")
+    res = {
+        "ok": True,
+        "current": APP_VERSION,
+        "latest": latest,
+        "hasUpdate": bool(latest) and _ver_tuple(latest) > _ver_tuple(APP_VERSION),
+        "notes": str(data.get("body") or ""),
+        "releaseUrl": str(data.get("html_url") or ""),
+        "exeUrl": exe_url,
+        "setupUrl": setup_url,
+    }
+    _update_cache["time"] = now
+    _update_cache["data"] = res
+    return res
+
+
+def apply_update(url: str) -> dict:
+    """下载新版 exe 并后台替换当前程序（仅打包版 exe 支持）。"""
+    if not FROZEN:
+        return {"ok": False, "error": "当前为开发模式（python app.py），不支持自动替换，请打开发布页手动下载"}
+    if not url or not str(url).startswith(("https://", "http://")):
+        return {"ok": False, "error": "无效的下载地址"}
+    import tempfile
+    exe_path = os.path.abspath(sys.executable)
+    tmp_dir = tempfile.gettempdir()
+    dl_path = os.path.join(tmp_dir, "CutToolbox_update.exe")
+    try:
+        req = urllib.request.Request(url, headers={"User-Agent": f"CutToolbox/{APP_VERSION}"})
+        with urllib.request.urlopen(req, timeout=180) as r, open(dl_path, "wb") as f:
+            shutil.copyfileobj(r, f)
+    except Exception as e:
+        return {"ok": False, "error": f"下载失败：{e}"}
+    try:
+        if os.path.getsize(dl_path) < 1024 * 1024:
+            return {"ok": False, "error": "下载的文件不完整"}
+    except OSError:
+        return {"ok": False, "error": "下载失败"}
+    bat_path = os.path.join(tmp_dir, "CutToolbox_updater.bat")
+    old_path = exe_path + ".old"
+    bat = (
+        "@echo off\r\n"
+        "ping 127.0.0.1 -n 4 >nul\r\n"
+        f'move /y "{exe_path}" "{old_path}" >nul 2>&1\r\n'
+        f'move /y "{dl_path}" "{exe_path}" >nul\r\n'
+        f'start "" "{exe_path}"\r\n'
+        "ping 127.0.0.1 -n 3 >nul\r\n"
+        f'del /f /q "{old_path}" >nul 2>&1\r\n'
+        'del "%~f0" >nul 2>&1\r\n'
+    )
+    try:
+        with open(bat_path, "w", encoding="mbcs", errors="ignore") as f:
+            f.write(bat)
+    except Exception as e:
+        return {"ok": False, "error": str(e)}
+    try:
+        subprocess.Popen(["cmd.exe", "/c", bat_path], creationflags=0x00000008 | 0x00000200, close_fds=True)
+    except Exception as e:
+        return {"ok": False, "error": str(e)}
+
+    def _quit():
+        time.sleep(1.5)
+        os._exit(0)
+
+    threading.Thread(target=_quit, daemon=True).start()
+    return {"ok": True, "message": "正在更新，程序将自动重启"}
 
 
 def _make_state_dir() -> str:
@@ -822,6 +930,11 @@ class Handler(BaseHTTPRequestHandler):
             self._send_json({"app": APP_ID, "version": APP_VERSION, "title": APP_TITLE})
             return
 
+        if path == "/api/update/check":
+            force = (qs.get("force") or ["0"])[0] == "1"
+            self._send_json(check_update(force))
+            return
+
         if path == "/api/discover":
             self._send_json(st.discover())
             return
@@ -929,6 +1042,11 @@ class Handler(BaseHTTPRequestHandler):
 
         if st:
             st.touch()
+
+        if path == "/api/update/apply":
+            url = str(body.get("url") or "").strip()
+            self._send_json(apply_update(url))
+            return
 
         if path == "/api/backup":
             kind = str(body.get("kind") or "").strip().lower()

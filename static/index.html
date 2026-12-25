@@ -235,6 +235,21 @@
   .tp-body{overflow-y:auto;flex:1 1 auto;padding:0 20px 4px;max-height:56vh;border-top:1px solid var(--line);border-bottom:1px solid var(--line);margin-bottom:8px}
   .tp-body .flabel{padding-left:0;padding-right:0}
 
+  /* ── 声明与更新弹窗 ── */
+  .side-note{margin-top:2px;border:none;background:transparent;color:var(--muted);font-size:10px;line-height:1.35;cursor:pointer;text-align:center;padding:2px 0}
+  .side-note:hover{color:var(--err)}
+  .notice-modal{width:min(660px,100%);padding:0}
+  .notice-head{padding:16px 22px 4px}
+  .notice-badge{display:inline-block;background:rgba(248,113,113,.16);border:1px solid rgba(248,113,113,.55);color:#fca5a5;border-radius:8px;font-size:12px;padding:3px 10px;font-weight:600;letter-spacing:.5px}
+  .notice-modal h2{margin:8px 0 0;font-size:19px}
+  .notice-body{padding:6px 22px 8px;max-height:54vh;overflow-y:auto;font-size:13px;line-height:1.75;color:var(--text2)}
+  .notice-body h4{margin:12px 0 2px;font-size:13.5px;color:var(--text)}
+  .notice-body p{margin:0 0 6px}
+  .notice-alert{background:rgba(248,113,113,.12);border:1px solid rgba(248,113,113,.45);border-radius:10px;padding:10px 12px;color:#fecaca;font-size:13.5px;line-height:1.7;margin-bottom:6px}
+  html[data-theme="light"] .notice-alert{color:#991b1b;background:#fef2f2;border-color:#fca5a5}
+  html[data-theme="light"] .notice-badge{color:#b91c1c;background:#fee2e2;border-color:#fca5a5}
+  #updateBody{font-size:13px;line-height:1.7;color:var(--text2);white-space:pre-wrap;max-height:46vh;overflow-y:auto;padding:2px 2px 6px;word-break:break-word}
+
   /* ── 新布局：左侧导航 + 主题 ── */
   .app{display:flex;min-height:100vh}
   .sidebar{width:104px;flex:none;display:flex;flex-direction:column;align-items:center;gap:10px;padding:14px 10px 12px;
@@ -363,6 +378,7 @@
         <button type="button" class="swatch" data-color="#0ea5e9" style="--c:#0ea5e9" title="#0ea5e9"></button>
         <label class="swatch custom" title="自定义主题色"><input type="color" id="accentPicker" value="#5b8cff"></label>
       </div>
+      <button type="button" class="side-note" id="btnAbout" title="查看开源协议、版权归属与禁止贩卖声明">开源免费 · 禁止贩卖</button>
     </div>
   </aside>
   <div class="main-col">
@@ -376,6 +392,7 @@
       <div class="live">
         <span class="dot" id="liveDot"></span>
         <span id="liveText">自动刷新中</span>
+        <button class="btn ghost sm" id="btnCheckUpdate" title="检查是否有新版本">检查更新</button>
         <button class="btn ghost sm" id="btnRefresh" title="立即重新扫描剪映字体目录">
           <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
           立即刷新
@@ -555,6 +572,48 @@
     <div class="modal-foot">
       <button class="btn ghost sm" id="btnRediscover">重新自动查找</button>
       <span class="hint">目录中需包含 Cache 或 Resources 文件夹</span>
+    </div>
+  </div>
+</div>
+
+<!-- 首次运行声明弹窗 -->
+<div class="modal-mask" id="noticeModal" hidden>
+  <div class="modal notice-modal">
+    <div class="notice-head">
+      <div class="notice-badge">开源软件 · 禁止贩卖 · 违法必究</div>
+      <h2>严正声明</h2>
+    </div>
+    <div class="notice-body">
+      <div class="notice-alert">
+        <b>本软件为开源免费软件，禁止出售或倒卖！</b><br>
+        如果您是<b>花钱购买</b>的本软件，请立即联系商家<b>退款</b>，并向平台举报。
+      </div>
+      <h4>开源协议</h4>
+      <p>本项目采用 <b>MIT License</b> 开源，永久免费，可自由使用、修改与分发。第三方开源组件：Python（PSF License）、fontTools（MIT License）、PyInstaller（GPL v2 附 bootloader 例外条款）、Inno Setup（Inno Setup License），版权归各自原作者所有。</p>
+      <h4>版权归属</h4>
+      <p>Cut工具箱 © 2026 <b>7 Dots</b>，保留所有权利。</p>
+      <h4>剪映版权提示</h4>
+      <p>本软件为第三方辅助工具，与剪映官方（深圳市脸萌科技有限公司 / 字节跳动）无任何关联，亦未获其授权或认可。剪映® 及剪映专业版的商标、界面、素材、字体等版权归其权利人所有。本软件仅读取您本机剪映产生的数据文件，用于帮助您管理本机数据；请勿将导出的素材或字体用于商业传播、二次分发或侵权用途，使用请遵守剪映软件许可协议及相关法律法规。</p>
+    </div>
+    <div class="modal-foot beauty-foot" style="padding-top:4px!important">
+      <span class="hint">阅读倒计时结束后可关闭</span>
+      <span class="spacer"></span>
+      <button class="btn primary" id="btnNoticeOk" disabled>请阅读（5s）</button>
+    </div>
+  </div>
+</div>
+
+<!-- 更新弹窗 -->
+<div class="modal-mask" id="updateModal" hidden>
+  <div class="modal" style="width:min(580px,100%)">
+    <div class="modal-head">
+      <h2 id="updateTitle">发现新版本</h2>
+      <button class="icon-btn" id="updateClose" title="关闭">×</button>
+    </div>
+    <div id="updateBody"></div>
+    <div class="modal-foot" style="justify-content:flex-end">
+      <button class="btn ghost" id="btnUpdateRelease">打开发布页</button>
+      <button class="btn primary" id="btnUpdateApply">立即更新</button>
     </div>
   </div>
 </div>
@@ -1062,6 +1121,7 @@ $("#manualDir").addEventListener("keydown", e => { if (e.key === "Enter") $("#bt
 
 document.addEventListener("keydown", e => {
   if (e.key === "Escape") {
+    if (!$("#updateModal").hidden) { $("#updateModal").hidden = true; return; }
     if (!$("#textModal").hidden) { $("#textModal").hidden = true; return; }
     if (!$("#beautyModal").hidden) { $("#beautyModal").hidden = true; return; }
     if (!$("#dirModal").hidden) { $("#dirModal").hidden = true; return; }
@@ -1881,6 +1941,111 @@ $("#btnFontBackup").addEventListener("click", () => doBackup("fonts"));
 $("#btnBeautyBackup").addEventListener("click", () => doBackup("beauty"));
 $("#btnTextBackup").addEventListener("click", () => doBackup("text"));
 
+// ───────────── 首次运行声明 & 关于 ─────────────
+const NOTICE_KEY = "jy_notice_v1";
+let noticeTimer = null;
+function openNotice(firstRun) {
+  const modal = $("#noticeModal");
+  const btn = $("#btnNoticeOk");
+  modal.hidden = false;
+  clearInterval(noticeTimer);
+  if (firstRun) {
+    let left = 5;
+    btn.disabled = true;
+    btn.textContent = `请阅读（${left}s）`;
+    noticeTimer = setInterval(() => {
+      left -= 1;
+      if (left <= 0) {
+        clearInterval(noticeTimer);
+        btn.disabled = false;
+        btn.textContent = "我已知晓";
+      } else {
+        btn.textContent = `请阅读（${left}s）`;
+      }
+    }, 1000);
+  } else {
+    btn.disabled = false;
+    btn.textContent = "关闭";
+  }
+}
+$("#btnNoticeOk").addEventListener("click", () => {
+  if ($("#btnNoticeOk").disabled) return;
+  localStorage.setItem(NOTICE_KEY, "1");
+  $("#noticeModal").hidden = true;
+});
+$("#btnAbout").addEventListener("click", () => openNotice(false));
+
+// ───────────── 自动更新 ─────────────
+const updateState = { info: null, notified: false };
+async function checkUpdate(force, silent) {
+  try {
+    const res = await api("/api/update/check" + (force ? "?force=1" : ""));
+    if (!res.ok) {
+      if (!silent) toast("检查更新失败：" + (res.error || "网络错误"), "err");
+      return;
+    }
+    updateState.info = res;
+    const btn = $("#btnCheckUpdate");
+    if (res.hasUpdate) {
+      btn.textContent = `发现新版本 v${res.latest}`;
+      btn.classList.add("primary");
+      if (!silent || !updateState.notified) {
+        updateState.notified = true;
+        toast(`发现新版本 v${res.latest}（当前 v${res.current}）`, "ok", { label: "查看更新", fn: () => openUpdateModal() });
+      }
+    } else {
+      btn.textContent = "检查更新";
+      btn.classList.remove("primary");
+      if (force) toast("当前已是最新版本 v" + res.current, "ok");
+    }
+  } catch (e) {
+    if (!silent) toast("检查更新失败：" + e.message, "err");
+  }
+}
+function openUpdateModal() {
+  const info = updateState.info;
+  if (!info || !info.hasUpdate) { checkUpdate(true, false); return; }
+  $("#updateTitle").textContent = `发现新版本 v${info.latest}`;
+  $("#updateBody").textContent = `当前版本：v${info.current}\n最新版本：v${info.latest}\n\n${(info.notes || "（无更新说明）").trim()}`;
+  const applyBtn = $("#btnUpdateApply");
+  applyBtn.disabled = false;
+  applyBtn.textContent = "立即更新";
+  $("#updateModal").hidden = false;
+}
+$("#btnCheckUpdate").addEventListener("click", () => {
+  if (updateState.info && updateState.info.hasUpdate) openUpdateModal();
+  else checkUpdate(true, false);
+});
+$("#updateClose").addEventListener("click", () => { $("#updateModal").hidden = true; });
+$("#updateModal").addEventListener("click", e => { if (e.target === $("#updateModal")) $("#updateModal").hidden = true; });
+$("#btnUpdateRelease").addEventListener("click", () => {
+  const info = updateState.info;
+  if (info && info.releaseUrl) window.open(info.releaseUrl, "_blank");
+});
+$("#btnUpdateApply").addEventListener("click", async () => {
+  const info = updateState.info;
+  if (!info || !info.exeUrl) { toast("没有可下载的更新文件", "err"); return; }
+  const btn = $("#btnUpdateApply");
+  btn.disabled = true;
+  btn.textContent = "正在下载更新…";
+  try {
+    const res = await api("/api/update/apply", { url: info.exeUrl });
+    if (!res.ok) {
+      toast(res.error || "更新失败", "err");
+      btn.disabled = false;
+      btn.textContent = "立即更新";
+      return;
+    }
+    btn.textContent = "正在更新，即将重启…";
+    toast("更新程序正在替换文件并重启，请稍候…", "ok");
+    setTimeout(() => { try { window.close(); } catch (_) {} }, 1500);
+  } catch (e) {
+    toast("更新失败：" + e.message, "err");
+    btn.disabled = false;
+    btn.textContent = "立即更新";
+  }
+});
+
 // ───────────── 页面切换 ─────────────
 function showPage(name) {
   $$(".tab").forEach(t => t.classList.toggle("active", t.dataset.page === name));
@@ -1908,6 +2073,8 @@ $("#fontSizeVal").textContent = state.fontSize;
 applyTheme();
 const _savedPage = localStorage.getItem("jy_page");
 showPage(_savedPage === "beauty" || _savedPage === "text" ? _savedPage : "fonts");
+if (!localStorage.getItem(NOTICE_KEY)) setTimeout(() => openNotice(true), 350);
+setTimeout(() => checkUpdate(false, true), 1800);
 
 fetchFonts(true)
   .then(() => { updateLive(true); startPolling(); })
